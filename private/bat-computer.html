@@ -36,17 +36,20 @@
               <a class="nav-link" href="/register.html">S'inscrire</a>
             </li>
             <li class="nav-item">
+              <a class="nav-link" href="/auth/login">Connexion</a>
+            </li>
+            <li class="nav-item">
               <a class="nav-link active" aria-current="page" href="/bat-computer">Bat-Ordinateur</a>
             </li>
           </ul>
-          <a class="nav-link text-light" id="logout-link" href="#">Se déconnecter</a>
+          <a class="nav-link text-light" href="/auth/logout">Se déconnecter</a>
         </div>
       </div>
     </nav>
     <main class="container py-4">
       <div class="mb-4">
         <p class="text-secondary mb-1">Accès sécurisé</p>
-        <h1 id="welcome" class="display-6">Bienvenue</h1>
+        <h1 id="welcome" class="display-6">Bienvenue, Justicier {{username}}</h1>
       </div>
       <div id="message" class="alert d-none" role="alert"></div>
       <section class="mb-5">
@@ -68,7 +71,6 @@
     </main>
     <script src="/logout.js"></script>
     <script>
-      const authStorageKey = 'batcaveAuthorization'
       const messageElement = document.getElementById('message')
       const secretsElement = document.getElementById('secrets')
       const welcomeElement = document.getElementById('welcome')
@@ -80,47 +82,19 @@
         messageElement.className = `alert alert-${type}`
       }
 
-      const getAuthHeader = () => {
-        const stored = sessionStorage.getItem(authStorageKey)
+      const fetchWithSession = async (url, options = {}) => {
+        const response = await fetch(url, options)
 
-        if (stored) {
-          return stored
-        }
-
-        const username = prompt("Nom d'utilisateur")
-        const password = prompt('Mot de passe')
-
-        if (!username || !password) {
-          return ''
-        }
-
-        const value = 'Basic ' + btoa(`${username}:${password}`)
-        sessionStorage.setItem(authStorageKey, value)
-        return value
-      }
-
-      const fetchWithAuth = async (url, options = {}, retry = true) => {
-        const headers = new Headers(options.headers || {})
-        const authHeader = getAuthHeader()
-
-        if (!authHeader) {
-          throw new Error('Authentification annulée.')
-        }
-
-        headers.set('Authorization', authHeader)
-
-        const response = await fetch(url, { ...options, headers })
-
-        if (response.status === 401 && retry) {
-          sessionStorage.removeItem(authStorageKey)
-          return fetchWithAuth(url, options, false)
+        if (response.status === 401) {
+          window.location.href = '/auth/login'
+          throw new Error('Connexion requise.')
         }
 
         return response
       }
 
       const loadMe = async () => {
-        const response = await fetchWithAuth('/api/me')
+        const response = await fetchWithSession('/api/me')
 
         if (!response.ok) {
           throw new Error('Impossible de charger le profil.')
@@ -131,7 +105,7 @@
       }
 
       const loadSecrets = async () => {
-        const response = await fetchWithAuth('/api/secrets')
+        const response = await fetchWithSession('/api/secrets')
 
         if (!response.ok) {
           throw new Error("Impossible de charger l'arsenal.")
@@ -163,7 +137,7 @@
       reportForm.addEventListener('submit', async e => {
         e.preventDefault()
 
-        const response = await fetchWithAuth('/api/reports', {
+        const response = await fetchWithSession('/api/reports', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ note: noteElement.value })
@@ -175,11 +149,6 @@
         } else {
           showMessage(await response.text(), 'danger')
         }
-      })
-
-      document.getElementById('logout-link').addEventListener('click', e => {
-        e.preventDefault()
-        logout()
       })
 
       Promise.all([loadMe(), loadSecrets()]).catch(err => {
