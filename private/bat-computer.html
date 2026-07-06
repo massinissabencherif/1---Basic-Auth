@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr-FR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bat-Ordinateur</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+      crossorigin="anonymous"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-dark text-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-black">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="/bat-computer">Batcave</a>
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#navbarNav"
+          aria-controls="navbarNav"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav me-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="/register.html">S'inscrire</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" aria-current="page" href="/bat-computer">Bat-Ordinateur</a>
+            </li>
+          </ul>
+          <a class="nav-link text-light" id="logout-link" href="#">Se déconnecter</a>
+        </div>
+      </div>
+    </nav>
+    <main class="container py-4">
+      <div class="mb-4">
+        <p class="text-secondary mb-1">Accès sécurisé</p>
+        <h1 id="welcome" class="display-6">Bienvenue</h1>
+      </div>
+      <div id="message" class="alert d-none" role="alert"></div>
+      <section class="mb-5">
+        <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+          <h2 class="h4 mb-0">Arsenal</h2>
+        </div>
+        <div id="secrets" class="row g-3"></div>
+      </section>
+      <section class="mb-4">
+        <h2 class="h4 mb-3">Rapport de mission</h2>
+        <form id="report-form" class="card bg-body-tertiary text-dark">
+          <div class="card-body">
+            <label class="form-label" for="note">Note</label>
+            <textarea class="form-control" id="note" rows="4" required></textarea>
+            <button class="btn btn-primary mt-3" type="submit">Enregistrer</button>
+          </div>
+        </form>
+      </section>
+    </main>
+    <script src="/logout.js"></script>
+    <script>
+      const authStorageKey = 'batcaveAuthorization'
+      const messageElement = document.getElementById('message')
+      const secretsElement = document.getElementById('secrets')
+      const welcomeElement = document.getElementById('welcome')
+      const reportForm = document.getElementById('report-form')
+      const noteElement = document.getElementById('note')
+
+      const showMessage = (text, type) => {
+        messageElement.textContent = text
+        messageElement.className = `alert alert-${type}`
+      }
+
+      const getAuthHeader = () => {
+        const stored = sessionStorage.getItem(authStorageKey)
+
+        if (stored) {
+          return stored
+        }
+
+        const username = prompt("Nom d'utilisateur")
+        const password = prompt('Mot de passe')
+
+        if (!username || !password) {
+          return ''
+        }
+
+        const value = 'Basic ' + btoa(`${username}:${password}`)
+        sessionStorage.setItem(authStorageKey, value)
+        return value
+      }
+
+      const fetchWithAuth = async (url, options = {}, retry = true) => {
+        const headers = new Headers(options.headers || {})
+        const authHeader = getAuthHeader()
+
+        if (!authHeader) {
+          throw new Error('Authentification annulée.')
+        }
+
+        headers.set('Authorization', authHeader)
+
+        const response = await fetch(url, { ...options, headers })
+
+        if (response.status === 401 && retry) {
+          sessionStorage.removeItem(authStorageKey)
+          return fetchWithAuth(url, options, false)
+        }
+
+        return response
+      }
+
+      const loadMe = async () => {
+        const response = await fetchWithAuth('/api/me')
+
+        if (!response.ok) {
+          throw new Error('Impossible de charger le profil.')
+        }
+
+        const user = await response.json()
+        welcomeElement.textContent = `Bienvenue, Justicier ${user.username}`
+      }
+
+      const loadSecrets = async () => {
+        const response = await fetchWithAuth('/api/secrets')
+
+        if (!response.ok) {
+          throw new Error("Impossible de charger l'arsenal.")
+        }
+
+        const gadgets = await response.json()
+
+        secretsElement.innerHTML = gadgets
+          .map(
+            gadget => `
+              <div class="col-sm-6 col-lg-4">
+                <article class="card h-100">
+                  <div class="card-body">
+                    <div class="d-flex align-items-center gap-3">
+                      <i class="fa-solid ${gadget.icon} fs-3 text-primary"></i>
+                      <div>
+                        <h3 class="h5 mb-1">${gadget.name}</h3>
+                        <p class="mb-0 text-body-secondary">${gadget.desc}</p>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            `
+          )
+          .join('')
+      }
+
+      reportForm.addEventListener('submit', async e => {
+        e.preventDefault()
+
+        const response = await fetchWithAuth('/api/reports', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ note: noteElement.value })
+        })
+
+        if (response.ok) {
+          noteElement.value = ''
+          showMessage('Rapport enregistré.', 'success')
+        } else {
+          showMessage(await response.text(), 'danger')
+        }
+      })
+
+      document.getElementById('logout-link').addEventListener('click', e => {
+        e.preventDefault()
+        logout()
+      })
+
+      Promise.all([loadMe(), loadSecrets()]).catch(err => {
+        showMessage(err.message, 'danger')
+      })
+    </script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+      crossorigin="anonymous"
+    ></script>
+  </body>
+</html>
