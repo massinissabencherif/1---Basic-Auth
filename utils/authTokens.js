@@ -3,7 +3,7 @@ const jwt = require('jsonwebtoken')
 
 const ACCESS_TOKEN_COOKIE = 'token'
 const REFRESH_TOKEN_COOKIE = 'refreshToken'
-const ACCESS_TOKEN_MAX_AGE = 15 * 1000
+const ACCESS_TOKEN_MAX_AGE = 15 * 60 * 1000
 const REFRESH_TOKEN_MAX_AGE = 7 * 24 * 60 * 60 * 1000
 
 const getJwtSecret = () => {
@@ -37,7 +37,7 @@ const createAccessToken = user =>
     getJwtSecret(),
     {
       subject: String(user.id),
-      expiresIn: '15s'
+      expiresIn: '15m'
     }
   )
 

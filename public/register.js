@@ -16,7 +16,7 @@ document.getElementById('register-form').onsubmit = async e => {
     messageElement.style.color = 'green'
     messageElement.textContent = message
     setTimeout(() => {
-      window.location.href = '/auth/login'
+      window.location.href = `/setup-2fa.html?username=${encodeURIComponent(username)}`
     }, 700)
   } else {
     messageElement.style.color = 'red'
