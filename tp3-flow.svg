@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="760" viewBox="0 0 1240 760">
+  <rect width="1240" height="760" fill="#101820"/>
+  <text x="620" y="54" text-anchor="middle" fill="#f5f7fb" font-family="Arial, sans-serif" font-size="30" font-weight="700">TP3 - Cycle JWT accessToken / refreshToken</text>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#ffd166"/>
+    </marker>
+  </defs>
+  <g font-family="Arial, sans-serif">
+    <rect x="56" y="110" width="220" height="78" rx="10" fill="#1f7a8c"/>
+    <text x="166" y="145" text-anchor="middle" fill="#ffffff" font-size="19" font-weight="700">Navigateur</text>
+    <text x="166" y="170" text-anchor="middle" fill="#dff8ff" font-size="15">Frontend</text>
+    <rect x="364" y="110" width="220" height="78" rx="10" fill="#3a506b"/>
+    <text x="474" y="145" text-anchor="middle" fill="#ffffff" font-size="19" font-weight="700">Middleware</text>
+    <text x="474" y="170" text-anchor="middle" fill="#e6eef8" font-size="15">checkJWT()</text>
+    <rect x="672" y="110" width="220" height="78" rx="10" fill="#5f4b8b"/>
+    <text x="782" y="145" text-anchor="middle" fill="#ffffff" font-size="19" font-weight="700">API Express</text>
+    <text x="782" y="170" text-anchor="middle" fill="#eee8ff" font-size="15">Auth + routes protégées</text>
+    <rect x="980" y="110" width="220" height="78" rx="10" fill="#7a4f01"/>
+    <text x="1090" y="145" text-anchor="middle" fill="#ffffff" font-size="19" font-weight="700">SQLite</text>
+    <text x="1090" y="170" text-anchor="middle" fill="#fff1cf" font-size="15">users + refresh_tokens</text>
+    <line x1="166" y1="210" x2="166" y2="690" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2"/>
+    <line x1="474" y1="210" x2="474" y2="690" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2"/>
+    <line x1="782" y1="210" x2="782" y2="690" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2"/>
+    <line x1="1090" y1="210" x2="1090" y2="690" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2"/>
+    <line x1="176" y1="250" x2="772" y2="250" stroke="#ffd166" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="474" y="236" text-anchor="middle" fill="#f5f7fb" font-size="16">POST /auth/login</text>
+    <line x1="792" y1="296" x2="1080" y2="296" stroke="#ffd166" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="936" y="282" text-anchor="middle" fill="#f5f7fb" font-size="16">INSERT refreshToken</text>
+    <line x1="1080" y1="342" x2="792" y2="342" stroke="#ffd166" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="936" y="328" text-anchor="middle" fill="#f5f7fb" font-size="16">refreshToken enregistré</text>
+    <line x1="772" y1="388" x2="176" y2="388" stroke="#ffd166" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="474" y="374" text-anchor="middle" fill="#f5f7fb" font-size="16">Cookies httpOnly : token + refreshToken</text>
+    <line x1="176" y1="444" x2="464" y2="444" stroke="#ffd166" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="320" y="430" text-anchor="middle" fill="#f5f7fb" font-size="16">Requête API protégée</text>
+    <line x1="484" y1="490" x2="176" y2="490" stroke="#ef476f" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="330" y="476" text-anchor="middle" fill="#ffdbe5" font-size="16">401 : accessToken expiré</text>
+    <line x1="176" y1="536" x2="772" y2="536" stroke="#06d6a0" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="474" y="522" text-anchor="middle" fill="#d9fff5" font-size="16">POST /api/auth/refresh avec cookie refreshToken</text>
+    <line x1="792" y1="582" x2="1080" y2="582" stroke="#06d6a0" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="936" y="568" text-anchor="middle" fill="#d9fff5" font-size="16">Vérification en base</text>
+    <line x1="772" y1="628" x2="176" y2="628" stroke="#06d6a0" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="474" y="614" text-anchor="middle" fill="#d9fff5" font-size="16">Nouveau cookie token</text>
+    <line x1="176" y1="674" x2="464" y2="674" stroke="#ffd166" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="320" y="660" text-anchor="middle" fill="#f5f7fb" font-size="16">Rejeu automatique de la requête initiale</text>
+  </g>
+</svg>

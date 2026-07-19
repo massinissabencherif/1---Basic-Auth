@@ -15,28 +15,20 @@ const gadgets = [
   { name: 'Bat-Signal', desc: 'Alerte prioritaire de Gotham', icon: 'fa-lightbulb' }
 ]
 
-const escapeHtml = value =>
-  String(value)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;')
-
 router.get('/', (req, res) => {
   res.redirect('/auth/login')
 })
 
-router.get('/bat-computer', isAuthenticated, (req, res) => {
-  const file = path.join(__dirname, '..', 'private', 'bat-computer.html')
-  const html = fs
-    .readFileSync(file, 'utf8')
-    .replaceAll('{{username}}', escapeHtml(req.session.user.username))
+router.get('/bat-computer', (req, res) => {
+  if (!req.cookies.token && !req.cookies.refreshToken) {
+    return res.redirect('/auth/login')
+  }
 
-  res.send(html)
+  const file = path.join(__dirname, '..', 'private', 'bat-computer.html')
+  res.send(fs.readFileSync(file, 'utf8'))
 })
 
-router.get('/admin-page', isAuthenticated, (req, res) => {
+router.get('/admin-page', (req, res) => {
   res.redirect('/bat-computer')
 })
 
@@ -45,7 +37,7 @@ router.get('/api/secrets', isAuthenticated, (req, res) => {
 })
 
 router.get('/api/me', isAuthenticated, (req, res) => {
-  res.json(req.session.user)
+  res.json(req.user)
 })
 
 router.post('/api/reports', isAuthenticated, (req, res) => {
@@ -57,11 +49,11 @@ router.post('/api/reports', isAuthenticated, (req, res) => {
 
   const result = db
     .prepare('INSERT INTO reports (user_id, note) VALUES (?, ?)')
-    .run(req.session.user.id, note)
+    .run(req.user.id, note)
 
   res.status(201).json({
     id: result.lastInsertRowid,
-    user_id: req.session.user.id,
+    user_id: req.user.id,
     note
   })
 })

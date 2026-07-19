@@ -1,8 +1,46 @@
 const express = require('express')
 const bcrypt = require('bcrypt')
 const db = require('../db')
+const isAuthenticated = require('../middlewares/authCheck')
+const {
+  createAccessToken,
+  createRefreshToken,
+  getRefreshTokenExpiry,
+  setAccessTokenCookie,
+  setAuthCookies,
+  clearAuthCookies
+} = require('../utils/authTokens')
 
 const router = express.Router()
+
+const passwordStrengthRegex =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{12,}$/
+
+const deleteExpiredRefreshTokens = () => {
+  db.prepare('DELETE FROM refresh_tokens WHERE expires_at <= ?').run(
+    new Date().toISOString()
+  )
+}
+
+const storeRefreshToken = (userId, refreshToken) => {
+  db.prepare(
+    'INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES (?, ?, ?)'
+  ).run(userId, refreshToken, getRefreshTokenExpiry())
+}
+
+const findValidRefreshToken = refreshToken => {
+  return db
+    .prepare(
+      `
+      SELECT refresh_tokens.token, refresh_tokens.user_id, users.username
+      FROM refresh_tokens
+      JOIN users ON users.id = refresh_tokens.user_id
+      WHERE refresh_tokens.token = ?
+      AND refresh_tokens.expires_at > ?
+    `
+    )
+    .get(refreshToken, new Date().toISOString())
+}
 
 router.post('/register', async (req, res) => {
   const username = typeof req.body.username === 'string' ? req.body.username.trim() : ''
@@ -89,31 +127,76 @@ router.post('/login', async (req, res) => {
     return res.status(401).send('Identifiants invalides.')
   }
 
-  req.session.regenerate(err => {
-    if (err) {
-      return res.status(500).send('Erreur serveur.')
-    }
+  deleteExpiredRefreshTokens()
 
-    req.session.user = {
-      id: user.id,
-      username: user.username
-    }
+  const accessToken = createAccessToken(user)
+  const refreshToken = createRefreshToken()
 
-    req.session.save(err => {
-      if (err) {
-        return res.status(500).send('Erreur serveur.')
-      }
-
-      res.redirect('/bat-computer')
-    })
-  })
+  storeRefreshToken(user.id, refreshToken)
+  setAuthCookies(res, accessToken, refreshToken)
+  res.redirect('/bat-computer')
 })
 
 router.get('/logout', (req, res) => {
-  req.session.destroy(() => {
-    res.clearCookie('bat_identity')
-    res.redirect('/auth/login')
+  const refreshToken = req.cookies && req.cookies.refreshToken
+
+  if (refreshToken) {
+    db.prepare('DELETE FROM refresh_tokens WHERE token = ?').run(refreshToken)
+  }
+
+  clearAuthCookies(res)
+  res.redirect('/auth/login')
+})
+
+router.post('/refresh', (req, res) => {
+  const refreshToken = req.cookies && req.cookies.refreshToken
+
+  if (!refreshToken) {
+    clearAuthCookies(res)
+    return res.status(401).json({ error: 'Refresh token absent.' })
+  }
+
+  deleteExpiredRefreshTokens()
+
+  const storedToken = findValidRefreshToken(refreshToken)
+
+  if (!storedToken) {
+    clearAuthCookies(res)
+    return res.status(401).json({ error: 'Refresh token invalide ou expiré.' })
+  }
+
+  const accessToken = createAccessToken({
+    id: storedToken.user_id,
+    username: storedToken.username
   })
+
+  setAccessTokenCookie(res, accessToken)
+  res.json({ message: 'Access token renouvelé.' })
+})
+
+router.post('/change-password', isAuthenticated, async (req, res) => {
+  const oldPassword = typeof req.body.oldPassword === 'string' ? req.body.oldPassword : ''
+  const newPassword = typeof req.body.newPassword === 'string' ? req.body.newPassword : ''
+
+  if (!passwordStrengthRegex.test(newPassword)) {
+    return res.status(400).json({
+      error:
+        'Le nouveau mot de passe doit contenir au moins 12 caractères, une majuscule, une minuscule, un chiffre et un caractère spécial.'
+    })
+  }
+
+  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id)
+  const validPassword = user && (await bcrypt.compare(oldPassword, user.password_hash))
+
+  if (!validPassword) {
+    return res.status(401).json({ error: 'Ancien mot de passe incorrect.' })
+  }
+
+  const hash = await bcrypt.hash(newPassword, 10)
+
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hash, req.user.id)
+
+  res.json({ message: 'Mot de passe modifié.' })
 })
 
 module.exports = router
