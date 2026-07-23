@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "start": "node server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start:idp": "node oauth-provider/server.js",
+    "start:rs": "node resource-server/server.js",
+    "test": "node --test tests/*.test.js"
   },
   "keywords": [],
   "author": "",

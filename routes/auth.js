@@ -136,6 +136,8 @@ router.get('/login', (req, res) => {
           </form>
           <p class="mt-3"><a href="/register.html">Créer un compte</a></p>
           <p><a href="/setup-2fa.html">Activer la double authentification</a></p>
+          <hr />
+          <p><a class="btn btn-outline-dark" href="/oauth/batauth/login">Connexion via Bat-Auth</a></p>
         </main>
         <script src="/login.js"></script>
         <script
